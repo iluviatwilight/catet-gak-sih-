@@ -41,7 +41,7 @@ export type SituationChecklists = Record<SituationKey, ChecklistItem[]>;
 export interface DepartureReminder {
   id: string;
   label: string;
-  time: string; // Format "HH:MM"
+  time: string;
   situation: SituationKey;
   enabled: boolean;
   lastTriggeredDate: string | null;
