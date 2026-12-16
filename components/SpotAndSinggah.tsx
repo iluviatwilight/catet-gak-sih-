@@ -24,9 +24,9 @@ export default function SpotAndSinggah({
   const [newSpot, setNewSpot] = useState("");
   const [place, setPlace] = useState("");
   const [note, setNote] = useState("");
-  const [coords, setCoords] = useState<
-    { lat: number; lng: number } | undefined
-  >(undefined);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | undefined>(
+    undefined
+  );
   const [locLoading, setLocLoading] = useState(false);
 
   const handleAddSpotSubmit = (e: FormEvent) => {
@@ -99,6 +99,7 @@ export default function SpotAndSinggah({
 
   return (
     <div className="space-y-5">
+      {/* Bagian 1: Spot Ruangan di Rumah / Kosan */}
       <section className="rounded-[26px] border-2 border-[#F8BBD0] bg-white p-4 shadow-[0_8px_24px_rgba(244,114,182,0.08)] dark:border-[#3D2B3E] dark:bg-[#1E2132]">
         <div className="mb-3">
           <h2 className="font-display text-base font-bold text-[#2A3142] dark:text-[#F7F2F9]">
@@ -151,6 +152,7 @@ export default function SpotAndSinggah({
         </form>
       </section>
 
+      {/* Bagian 2: Jejak Singgah / Luar Rumah */}
       <section className="rounded-[26px] border-2 border-[#9CCBF4] bg-white p-4 shadow-[0_8px_24px_rgba(92,164,234,0.1)] dark:border-[#2B3D56] dark:bg-[#1E2132]">
         <div className="mb-3">
           <h2 className="font-display text-base font-bold text-[#2A3142] dark:text-[#F7F2F9]">
