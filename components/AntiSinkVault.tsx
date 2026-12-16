@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { triggerPopup } from "@/lib/feedback";
 import { VaultItem, VaultTag } from "@/types/catet";
 
 interface AntiSinkVaultProps {
@@ -13,10 +14,10 @@ interface AntiSinkVaultProps {
 const TAGS: VaultTag[] = ["Penting", "Resep", "Modul", "Link"];
 
 const TAG_STYLES: Record<VaultTag, string> = {
-  Penting: "bg-[#FDE4EC] text-[#9E355A] border-[#F6C3D4]",
-  Resep: "bg-[#FFF0E5] text-[#9A4E24] border-[#F7D4BC]",
-  Modul: "bg-[#E3F1FC] text-[#28547D] border-[#BFE0FA]",
-  Link: "bg-[#EDE9FE] text-[#553C9A] border-[#D8CEFC]",
+  Penting: "bg-[#FF8FB7] text-white border-[#F472B6]",
+  Resep: "bg-[#FDBA74] text-[#431407] border-[#FB923C]",
+  Modul: "bg-[#60A5FA] text-white border-[#3B82F6]",
+  Link: "bg-[#A78BFA] text-white border-[#8B5CF6]",
 };
 
 function buildFallbackTitle(content: string): string {
@@ -37,7 +38,7 @@ async function copyTextSafe(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    // Lanjut ke fallback di bawah
+    // Fallback
   }
 
   try {
@@ -103,6 +104,12 @@ export default function AntiSinkVault({
       tag: selectedTag,
     });
 
+    triggerPopup({
+      title: "Tersimpan di Brankas!",
+      message: `${finalTitle} aman biar gak kelelep.`,
+      tone: "pink",
+    });
+
     setTitle("");
     setContent("");
     setSelectedTag("Penting");
@@ -114,6 +121,11 @@ export default function AntiSinkVault({
     const success = await copyTextSafe(item.content);
     if (success) {
       setCopiedId(item.id);
+      triggerPopup({
+        title: "Tersalin ke Clipboard!",
+        message: item.title,
+        tone: "blue",
+      });
       window.setTimeout(() => {
         setCopiedId((prev) => (prev === item.id ? null : prev));
       }, 1800);
@@ -123,11 +135,11 @@ export default function AntiSinkVault({
   return (
     <section
       aria-label="Brankas anti-kelelep"
-      className="animate-soft-enter rounded-3xl border border-[#F4C4D5] bg-gradient-to-b from-[#FFF7FA] to-white p-4 shadow-sm"
+      className="animate-soft-enter rounded-[26px] border-2 border-[#F8BBD0] bg-white p-4 shadow-[0_8px_24px_rgba(244,114,182,0.12)]"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h2 className="font-display text-base font-semibold text-[#3B2D38]">
+          <h2 className="font-display text-base font-bold text-[#2A3142]">
             Brankas Anti-Kelelep
           </h2>
           <p className="text-xs text-[#6E5D6A]">
@@ -138,7 +150,7 @@ export default function AntiSinkVault({
         <button
           type="button"
           onClick={() => setIsComposerOpen((prev) => !prev)}
-          className="min-h-[38px] shrink-0 rounded-2xl bg-[#CFE7FA] px-3.5 py-1.5 text-xs font-bold text-[#2A3142] transition hover:bg-[#B9DCFA] active:scale-95"
+          className="min-h-[38px] shrink-0 rounded-2xl bg-gradient-to-r from-[#FF8FB7] to-[#7AB8F5] px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-105"
         >
           {isComposerOpen ? "Tutup" : "+ Simpan Baru"}
         </button>
@@ -147,14 +159,14 @@ export default function AntiSinkVault({
       {isComposerOpen && (
         <form
           onSubmit={handleSave}
-          className="animate-soft-enter mb-4 space-y-2.5 rounded-2xl border border-[#DCEBFA] bg-[#F7FBFF] p-3"
+          className="animate-soft-enter mb-4 space-y-2.5 rounded-2xl border-2 border-[#B9DCF8] bg-[#F2F8FF] p-3.5"
         >
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Judul singkat (opsional, otomatis dari teks kalau kosong)"
-            className="min-h-[42px] w-full rounded-xl border border-[#D4E3F2] bg-white px-3 text-xs font-medium text-[#2A3142] placeholder-[#8590A6] outline-none focus:border-[#94C9F5]"
+            className="min-h-[42px] w-full rounded-xl border border-[#B9DCF8] bg-white px-3 text-xs font-semibold text-[#2A3142] placeholder-[#8590A6] outline-none focus:border-[#5CA4EA]"
           />
 
           <textarea
@@ -162,7 +174,7 @@ export default function AntiSinkVault({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Tempel potongan chat, resep masakan, link materi, atau catatan modul..."
-            className="w-full rounded-xl border border-[#D4E3F2] bg-white p-3 text-sm leading-relaxed text-[#2A3142] placeholder-[#8590A6] outline-none focus:border-[#94C9F5]"
+            className="w-full rounded-xl border border-[#B9DCF8] bg-white p-3 text-sm leading-relaxed text-[#2A3142] placeholder-[#8590A6] outline-none focus:border-[#5CA4EA]"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -174,10 +186,10 @@ export default function AntiSinkVault({
                     key={tag}
                     type="button"
                     onClick={() => setSelectedTag(tag)}
-                    className={`min-h-[32px] rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${
+                    className={`min-h-[32px] rounded-full border px-3 text-xs font-bold transition ${
                       active
-                        ? `${TAG_STYLES[tag]} ring-2 ring-[#2A3142]/15`
-                        : "border-[#E3DCE0] bg-white text-[#6C6269]"
+                        ? `${TAG_STYLES[tag]} ring-2 ring-[#2A3142]/20`
+                        : "border-[#DCE6F2] bg-white text-[#5C667E]"
                     }`}
                   >
                     {tag}
@@ -188,8 +200,9 @@ export default function AntiSinkVault({
 
             <button
               type="submit"
+              data-sound="save"
               disabled={!content.trim()}
-              className="min-h-[38px] rounded-xl bg-[#F6B4CB] px-4 text-xs font-bold text-[#3B2D38] transition hover:bg-[#F29FBC] active:scale-95 disabled:opacity-45"
+              className="min-h-[38px] rounded-xl bg-[#EC4899] px-4 text-xs font-bold text-white transition hover:bg-[#DB2777] disabled:opacity-45"
             >
               Simpan ke Brankas
             </button>
@@ -204,18 +217,18 @@ export default function AntiSinkVault({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari judul, isi chat, resep, atau link..."
-            className="min-h-[42px] w-full rounded-2xl border border-[#E6D7DF] bg-[#FFFDFB] pl-9 pr-3.5 text-sm text-[#2A3142] placeholder-[#8E808A] outline-none focus:border-[#F2A6C0] focus:ring-2 focus:ring-[#FDE4EC]"
+            className="min-h-[42px] w-full rounded-2xl border-2 border-[#F5D0DF] bg-[#FFF8FB] pl-9 pr-3.5 text-sm font-medium text-[#2A3142] placeholder-[#8E808A] outline-none focus:border-[#EC4899] focus:bg-white"
           />
           <svg
             viewBox="0 0 20 20"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-[#8E808A] stroke-[2]"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-[#EC4899] stroke-[2.2]"
           >
             <circle cx="9" cy="9" r="5.5" />
             <path d="M13.2 13.2L16.5 16.5" strokeLinecap="round" />
           </svg>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {(["Semua", ...TAGS] as const).map((tag) => {
               const active = filterTag === tag;
@@ -224,10 +237,10 @@ export default function AntiSinkVault({
                   key={tag}
                   type="button"
                   onClick={() => setFilterTag(tag)}
-                  className={`min-h-[30px] rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`min-h-[30px] rounded-full px-3 py-1 text-xs font-bold transition ${
                     active
                       ? "bg-[#2A3142] text-white"
-                      : "bg-[#F3EEF1] text-[#5F555C] hover:bg-[#EAE1E6]"
+                      : "bg-[#F8ECF2] text-[#6B5864] hover:bg-[#F3DCE7]"
                   }`}
                 >
                   {tag}
@@ -239,10 +252,10 @@ export default function AntiSinkVault({
           <button
             type="button"
             onClick={() => setShowArchived((prev) => !prev)}
-            className={`min-h-[30px] shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+            className={`min-h-[30px] shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${
               showArchived
-                ? "border-[#9CCBF4] bg-[#E3F1FC] text-[#244D75]"
-                : "border-[#E6DCE2] bg-white text-[#6E5D6A]"
+                ? "border-[#5CA4EA] bg-[#5CA4EA] text-white"
+                : "border-[#DCEBF9] bg-[#EEF7FF] text-[#245482]"
             }`}
           >
             {showArchived ? "Lihat Aktif" : `Arsip (${archivedCount})`}
@@ -257,31 +270,32 @@ export default function AntiSinkVault({
             return (
               <article
                 key={item.id}
-                className="animate-soft-enter rounded-2xl border border-[#E7DDE3] bg-white p-3.5 transition hover:border-[#CFE7FA]"
+                className="animate-soft-enter rounded-2xl border-2 border-[#F5DCE6] bg-[#FFFBFD] p-3.5 transition hover:border-[#9CCBF4]"
               >
                 <div className="mb-1.5 flex items-start justify-between gap-2">
                   <h3 className="text-sm font-bold leading-snug text-[#2A3142]">
                     {item.title}
                   </h3>
                   <span
-                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TAG_STYLES[item.tag]}`}
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${TAG_STYLES[item.tag]}`}
                   >
                     {item.tag}
                   </span>
                 </div>
 
-                <p className="whitespace-pre-wrap break-words rounded-xl bg-[#FAF8FA] p-2.5 text-xs leading-relaxed text-[#433A42]">
+                <p className="whitespace-pre-wrap break-words rounded-xl border border-[#EEF2F7] bg-white p-2.5 text-xs leading-relaxed text-[#38323A]">
                   {item.content}
                 </p>
 
                 <div className="mt-2.5 flex items-center justify-end gap-1.5">
                   <button
                     type="button"
+                    data-sound="check"
                     onClick={() => handleCopy(item)}
-                    className={`min-h-[34px] rounded-xl px-3 py-1 text-xs font-bold transition active:scale-95 ${
+                    className={`min-h-[34px] rounded-xl px-3.5 py-1 text-xs font-bold transition ${
                       isCopied
-                        ? "animate-pop-check bg-[#CFE7FA] text-[#1E4770]"
-                        : "bg-[#FDE4EC] text-[#8E3253] hover:bg-[#F9C8D9]"
+                        ? "animate-pop-check bg-[#5CA4EA] text-white"
+                        : "bg-[#FF8FB7] text-white hover:bg-[#F472B6]"
                     }`}
                   >
                     {isCopied ? "Tersalin!" : "Salin"}
@@ -289,16 +303,32 @@ export default function AntiSinkVault({
 
                   <button
                     type="button"
-                    onClick={() => onToggleArchive(item.id)}
-                    className="min-h-[34px] rounded-xl border border-[#E4DCE1] bg-white px-2.5 py-1 text-xs font-semibold text-[#5E545B] transition hover:bg-[#F5F2F4] active:scale-95"
+                    onClick={() => {
+                      onToggleArchive(item.id);
+                      triggerPopup({
+                        title: item.archived
+                          ? "Catatan Dipulihkan"
+                          : "Dipindah ke Arsip",
+                        message: item.title,
+                        tone: "blue",
+                      });
+                    }}
+                    className="min-h-[34px] rounded-xl border border-[#DCEBF9] bg-[#EEF7FF] px-3 py-1 text-xs font-bold text-[#245482] transition hover:bg-[#DCEEFF]"
                   >
                     {item.archived ? "Pulihkan" : "Arsip"}
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => onDelete(item.id)}
-                    className="min-h-[34px] rounded-xl px-2.5 py-1 text-xs font-semibold text-[#A34867] transition hover:bg-[#FFF0F5] active:scale-95"
+                    data-sound="delete"
+                    onClick={() => {
+                      onDelete(item.id);
+                      triggerPopup({
+                        title: "Catatan Dihapus",
+                        tone: "pink",
+                      });
+                    }}
+                    className="min-h-[34px] rounded-xl px-2.5 py-1 text-xs font-bold text-[#BE185D] transition hover:bg-[#FDE4EC]"
                   >
                     Hapus
                   </button>
@@ -308,8 +338,8 @@ export default function AntiSinkVault({
           })}
         </div>
       ) : (
-        <div className="mt-3 rounded-2xl border border-dashed border-[#E6D6DF] bg-[#FFFDFB] px-4 py-6 text-center">
-          <p className="text-xs font-medium text-[#7C6B77]">
+        <div className="mt-3 rounded-2xl border-2 border-dashed border-[#F3C6D7] bg-[#FFF8FB] px-4 py-6 text-center">
+          <p className="text-xs font-semibold text-[#7C6B77]">
             {showArchived
               ? "Belum ada catatan di folder arsip."
               : searchQuery || filterTag !== "Semua"
