@@ -241,6 +241,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_330px]">
         <div className="space-y-6">
+          {/* Hero Fokus */}
           <section className="rounded-[30px] bg-gradient-to-r from-[#FF8BB5] via-[#F77EB0] to-[#8FBDF8] p-6 text-white shadow-[0_14px_32px_rgba(244,114,182,0.25)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-full bg-white/25 px-3 py-1 text-[11px] font-bold tracking-wide">
@@ -280,6 +281,7 @@ export default function DashboardPage() {
           </section>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {/* Titip Ingatan */}
             <div className="flex flex-col justify-between rounded-[26px] border-2 border-[#F8BBD0] bg-white p-5 shadow-[0_8px_24px_rgba(244,114,182,0.08)] dark:border-[#3D2B3E] dark:bg-[#1E2132]">
               <div>
                 <div className="mb-2 flex items-center justify-between">
@@ -343,6 +345,7 @@ export default function DashboardPage() {
               </Link>
             </div>
 
+            {/* Target Santai */}
             <div className="flex flex-col justify-between rounded-[26px] border-2 border-[#9CCBF4] bg-gradient-to-br from-[#EDF6FF] to-white p-5 shadow-[0_8px_24px_rgba(92,164,234,0.1)] dark:border-[#2B3D56] dark:from-[#1D273B] dark:to-[#1E2132]">
               <div>
                 <div className="mb-2 flex items-center justify-between">
@@ -415,6 +418,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {/* Brankas */}
           <section className="rounded-[26px] border-2 border-[#F5D0DF] bg-white/95 p-5 shadow-[0_8px_24px_rgba(244,114,182,0.08)] dark:border-[#3D2B3E] dark:bg-[#1E2132]/95">
             <div className="mb-3 flex items-center justify-between">
               <div>
@@ -463,6 +467,7 @@ export default function DashboardPage() {
           </section>
         </div>
 
+        {/* Kolom Kanan */}
         <aside className="space-y-6">
           <section className="rounded-[26px] border-2 border-[#F8BBD0] bg-white p-5 shadow-[0_8px_24px_rgba(244,114,182,0.1)] dark:border-[#3D2B3E] dark:bg-[#1E2132]">
             <div className="mb-3 flex items-center justify-between">
