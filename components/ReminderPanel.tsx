@@ -548,9 +548,7 @@ export default function ReminderPanel() {
                 onClick={() => setShowAudioCreator((v) => !v)}
                 className="text-[11px] font-bold text-[#EC4899] hover:underline"
               >
-                {showAudioCreator
-                  ? "Tutup rekam/upload"
-                  : "+ Rekam / upload suara"}
+                {showAudioCreator ? "Tutup rekam/upload" : "+ Rekam / upload suara"}
               </button>
             </div>
 
