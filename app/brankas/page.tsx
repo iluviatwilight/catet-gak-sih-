@@ -1,7 +1,6 @@
 "use client";
 
 import AntiSinkVault from "@/components/AntiSinkVault";
-import BottomNav from "@/components/BottomNav";
 import PageHeader from "@/components/PageHeader";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { VaultItem, VaultTag } from "@/types/catet";
@@ -50,7 +49,7 @@ export default function BrankasPage() {
   };
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-24 pt-6">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 lg:px-7 lg:pb-10 lg:pt-6">
       <PageHeader
         title="Brankas Anti-Kelelep"
         subtitle="Simpan chat penting, resep, modul & link"
@@ -62,8 +61,6 @@ export default function BrankasPage() {
         onToggleArchive={handleToggleArchive}
         onDelete={handleDelete}
       />
-
-      <BottomNav />
     </main>
   );
 }
