@@ -1,6 +1,5 @@
 "use client";
 
-import BottomNav from "@/components/BottomNav";
 import MemoryDrop from "@/components/MemoryDrop";
 import PageHeader from "@/components/PageHeader";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -39,7 +38,7 @@ export default function IngatanPage() {
   };
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-24 pt-6">
+    <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-5 lg:px-7 lg:pb-10 lg:pt-6">
       <PageHeader
         title="Titip Ingatan Cepat"
         subtitle="Tampung hal kecil sebelum keburu lupa"
@@ -51,8 +50,6 @@ export default function IngatanPage() {
         onToggle={handleToggle}
         onDelete={handleDelete}
       />
-
-      <BottomNav />
     </main>
   );
 }
