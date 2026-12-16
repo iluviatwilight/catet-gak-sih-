@@ -1,62 +1,42 @@
-import type { Metadata, Viewport } from "next";
-import { Fredoka, Nunito } from "next/font/google";
-import BottomNav from "@/components/BottomNav";
-import InteractiveFeedback from "@/components/InteractiveFeedback";
-import ReminderWatcher from "@/components/ReminderWatcher";
-import SidebarNav from "@/components/SidebarNav";
+import type { Metadata } from "next";
+import { Caveat, DM_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 
-const fredoka = Fredoka({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-fredoka",
-  display: "swap",
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
 });
 
-const nunito = Nunito({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-nunito",
-  display: "swap",
+  variable: "--font-display",
+  weight: ["600", "700"],
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-hand",
+  weight: ["600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "catet gak sih? — Dashboard Pengingat Anti-Lupa",
+  title: "catet gak sih? — catatan santai anti-lupa",
   description:
-    "Catatan singkat mobile-first dengan alarm berangkat, jangkar fokus, titip ingatan cepat, ceklis sebelum cabut, dan brankas pesan penting.",
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#FF8FB7",
+    "Catatan santai anti-lupa, fokus harian, spot barang & singgah, target santai, smart alarm, dan brankas catatan.",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="id" className={`${fredoka.variable} ${nunito.variable}`}>
-      <body className="relative min-h-dvh overflow-x-hidden bg-gradient-to-br from-[#FCEEF5] via-[#F7F3FB] to-[#E9F3FE] font-sans text-[#2A3142] antialiased selection:bg-[#FF8FB7] selection:text-white">
-        <div
-          aria-hidden="true"
-          className="animate-float-slow pointer-events-none fixed -left-16 top-16 -z-10 h-56 w-56 rounded-full bg-[#FF8FB7]/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="animate-float-slow pointer-events-none fixed -right-16 bottom-20 -z-10 h-64 w-64 rounded-full bg-[#7AB8F5]/25 blur-3xl"
-        />
-
-        <div className="mx-auto flex min-h-dvh max-w-7xl">
-          <SidebarNav />
-          <div className="min-w-0 flex-1">{children}</div>
-        </div>
-        <BottomNav />
-        <ReminderWatcher />
-        <InteractiveFeedback />
-      </body>
+    <html
+      lang="id"
+      className={`${dmSans.variable} ${fraunces.variable} ${caveat.variable}`}
+    >
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
