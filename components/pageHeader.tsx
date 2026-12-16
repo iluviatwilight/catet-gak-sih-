@@ -9,15 +9,15 @@ interface PageHeaderProps {
 
 export default function PageHeader({ title, subtitle }: PageHeaderProps) {
   return (
-    <header className="mb-5 flex items-center gap-3">
+    <header className="mb-5 flex items-center gap-3 rounded-3xl border border-[#F8BBD0] bg-white/90 p-3.5 shadow-[0_6px_20px_rgba(244,114,182,0.08)]">
       <Link
         href="/"
         aria-label="Kembali ke Dashboard"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#C7E2FA] bg-white/90 text-[#2A3142] shadow-2xs transition hover:bg-[#E3F1FC] active:scale-95"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF8FB7] to-[#7AB8F5] text-white shadow-xs transition hover:brightness-105"
       >
         <svg
           viewBox="0 0 20 20"
-          className="h-5 w-5 fill-none stroke-current stroke-[2.2]"
+          className="h-5 w-5 fill-none stroke-current stroke-[2.4]"
         >
           <path
             d="M12.5 5L7.5 10L12.5 15"
@@ -31,7 +31,9 @@ export default function PageHeader({ title, subtitle }: PageHeaderProps) {
         <h1 className="font-display truncate text-xl font-bold text-[#2A3142]">
           {title}
         </h1>
-        <p className="truncate text-xs text-[#636E88]">{subtitle}</p>
+        <p className="truncate text-xs font-medium text-[#6B5A67]">
+          {subtitle}
+        </p>
       </div>
     </header>
   );
