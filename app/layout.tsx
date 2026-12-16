@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import BottomNav from "@/components/BottomNav";
+import InteractiveFeedback from "@/components/InteractiveFeedback";
+import ReminderWatcher from "@/components/ReminderWatcher";
+import SidebarNav from "@/components/SidebarNav";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -17,15 +21,15 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "catet gak sih? — Pengingat Ringan Anti-Lupa",
+  title: "catet gak sih? — Dashboard Pengingat Anti-Lupa",
   description:
-    "Catatan singkat mobile-first untuk bantu ingat fokus sekarang, barang kecil, ceklis sebelum cabut, dan brankas pesan penting.",
+    "Catatan singkat mobile-first dengan alarm berangkat, jangkar fokus, titip ingatan cepat, ceklis sebelum cabut, dan brankas pesan penting.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#E3F1FC",
+  themeColor: "#FF8FB7",
 };
 
 export default function RootLayout({
@@ -35,8 +39,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={`${fredoka.variable} ${nunito.variable}`}>
-      <body className="min-h-dvh bg-gradient-to-b from-[#EAF4FD] via-[#FFFDFB] to-[#FDECF2] font-sans text-[#2A3142] antialiased selection:bg-[#F9C8D9] selection:text-[#2A3142]">
-        {children}
+      <body className="relative min-h-dvh overflow-x-hidden bg-gradient-to-br from-[#FCEEF5] via-[#F7F3FB] to-[#E9F3FE] font-sans text-[#2A3142] antialiased selection:bg-[#FF8FB7] selection:text-white">
+        <div
+          aria-hidden="true"
+          className="animate-float-slow pointer-events-none fixed -left-16 top-16 -z-10 h-56 w-56 rounded-full bg-[#FF8FB7]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="animate-float-slow pointer-events-none fixed -right-16 bottom-20 -z-10 h-64 w-64 rounded-full bg-[#7AB8F5]/25 blur-3xl"
+        />
+
+        <div className="mx-auto flex min-h-dvh max-w-7xl">
+          <SidebarNav />
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
+        <BottomNav />
+        <ReminderWatcher />
+        <InteractiveFeedback />
       </body>
     </html>
   );
