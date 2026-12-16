@@ -101,10 +101,10 @@ export default function CustomAudioStudio({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 1.5 * 1024 * 1024) {
+    if (file.size > 4 * 1024 * 1024) {
       triggerPopup({
         title: "File terlalu besar",
-        message: "Pakai file audio di bawah 1,5 MB biar muat di penyimpanan browser.",
+        message: "Pilih file audio di bawah 4 MB biar aman di browser.",
         tone: "pink",
       });
       return;
@@ -213,7 +213,11 @@ export default function CustomAudioStudio({
           <p className="text-xs font-bold text-[#2A3142] dark:text-white">
             Preview suara sebelum disimpan
           </p>
-          <audio src={draftAudioUrl} controls className="h-9 w-full" />
+          <audio
+            src={draftAudioUrl}
+            controls
+            className="h-9 w-full"
+          />
           <div className="flex gap-2">
             <input
               type="text"
