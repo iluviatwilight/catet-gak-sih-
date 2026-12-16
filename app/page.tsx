@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { isSoundEnabled, setSoundEnabled } from "@/lib/alarmSound";
 import { triggerPopup } from "@/lib/feedback";
 import {
   ContextFocus,
@@ -12,14 +11,41 @@ import {
   DEFAULT_REMINDERS,
   DepartureReminder,
   MemoryItem,
+  normalizeReminder,
   SituationChecklists,
   VaultItem,
 } from "@/types/catet";
 
+function getShortCountdown(rem: DepartureReminder, now: Date): string {
+  const activeTime = rem.snoozeTargetTime || rem.time;
+  const [hStr, mStr] = activeTime.split(":");
+  let candidate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    Number(hStr) || 0,
+    Number(mStr) || 0,
+    0
+  );
+  if (candidate.getTime() <= now.getTime()) {
+    candidate = new Date(candidate.getTime() + 24 * 3600_000);
+  }
+  const diffSec = Math.max(
+    0,
+    Math.floor((candidate.getTime() - now.getTime()) / 1000)
+  );
+  const hours = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  const secs = diffSec % 60;
+  if (hours > 0) return `${hours}j ${mins}m lagi`;
+  if (mins > 0) return `${mins}m ${secs}d lagi`;
+  return `${secs}d lagi`;
+}
+
 export default function DashboardPage() {
   const [todayLabel, setTodayLabel] = useState("");
+  const [nowDate, setNowDate] = useState<Date | null>(null);
   const [quickSearch, setQuickSearch] = useState("");
-  const [soundOn, setSoundOn] = useState(true);
 
   const [contextFocus] = useLocalStorage<ContextFocus>(
     "catet:context-focus:v1",
@@ -46,10 +72,12 @@ export default function DashboardPage() {
     []
   );
 
-  const [reminders, setReminders] = useLocalStorage<DepartureReminder[]>(
+  const [rawReminders, setReminders] = useLocalStorage<DepartureReminder[]>(
     "catet:reminders:v1",
     DEFAULT_REMINDERS
   );
+
+  const reminders = rawReminders.map((r) => normalizeReminder(r));
 
   useEffect(() => {
     setTodayLabel(
@@ -59,17 +87,24 @@ export default function DashboardPage() {
         month: "long",
       })
     );
-    setSoundOn(isSoundEnabled());
+    setNowDate(new Date());
+    const timer = window.setInterval(() => setNowDate(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-    const syncSound = (e: Event) => {
-      const custom = e as CustomEvent<boolean>;
-      if (typeof custom.detail === "boolean") {
-        setSoundOn(custom.detail);
+  useEffect(() => {
+    const syncChecklists = () => {
+      try {
+        const raw = window.localStorage.getItem("catet:quick-checklist:v1");
+        if (raw) setChecklists(JSON.parse(raw));
+      } catch {
+        // Abaikan
       }
     };
-    window.addEventListener("catet:sound-setting", syncSound);
-    return () => window.removeEventListener("catet:sound-setting", syncSound);
-  }, []);
+    window.addEventListener("catet:checklists-updated", syncChecklists);
+    return () =>
+      window.removeEventListener("catet:checklists-updated", syncChecklists);
+  }, [setChecklists]);
 
   const activeMemories = memories.filter((m) => !m.done);
   const activeVault = vaultItems.filter((v) => !v.archived);
@@ -106,16 +141,10 @@ export default function DashboardPage() {
       keluarRumahList.length > 0
     ) {
       triggerPopup({
-        title: "Semua Aman (Keluar Rumah)!",
-        message: "Semua barang sudah dicek. Kamu siap cabut!",
+        title: "Semua aman",
+        message: "Ceklis keluar rumah beres.",
         tone: "celebrate",
         celebrate: true,
-      });
-    } else if (!target.checked) {
-      triggerPopup({
-        title: "Barang Aman!",
-        message: `${target.label} sudah dicentang.`,
-        tone: "blue",
       });
     }
   };
@@ -125,58 +154,59 @@ export default function DashboardPage() {
     const nextState = found ? !found.enabled : true;
 
     setReminders((prev) =>
-      prev.map((r) =>
-        r.id === id ? { ...r, enabled: !r.enabled, lastTriggeredDate: null } : r
-      )
+      prev.map((raw) => {
+        const r = normalizeReminder(raw);
+        return r.id === id
+          ? {
+              ...r,
+              enabled: !r.enabled,
+              lastTriggeredDate: null,
+              lastPreAlertDate: null,
+              snoozeTargetTime: null,
+            }
+          : r;
+      })
     );
+
+    window.setTimeout(() => {
+      window.dispatchEvent(new Event("catet:reminders-updated"));
+    }, 50);
 
     if (found) {
       triggerPopup({
         title: nextState
-          ? `Alarm ${found.time} Aktif!`
-          : `Alarm ${found.time} Dimatikan`,
+          ? `Alarm ${found.time} aktif`
+          : `Alarm ${found.time} mati`,
         message: found.label,
         tone: nextState ? "pink" : "blue",
       });
     }
   };
 
-  const testAlarmNow = () => {
-    const targetRem: DepartureReminder = activeReminders[0] ?? {
-      id: "preview",
-      label: "Waktunya Berangkat!",
-      time: "Sekarang",
-      situation: "Keluar Rumah",
-      enabled: true,
-      lastTriggeredDate: null,
-    };
+  const testAlarmNow = (rem?: DepartureReminder) => {
+    const targetRem = normalizeReminder(
+      rem ??
+        activeReminders[0] ?? {
+          id: "preview",
+          label: "Berangkat Kuliah / Kampus",
+          time: "07:15",
+          situation: "Keluar Rumah",
+        }
+    );
     window.dispatchEvent(
       new CustomEvent("catet:test-alarm", { detail: targetRem })
     );
   };
 
-  const handleToggleSound = () => {
-    const next = !soundOn;
-    setSoundEnabled(next);
-    setSoundOn(next);
-    triggerPopup({
-      title: next ? "Suara Tombol ON" : "Suara Tombol OFF",
-      message: next
-        ? "Bunyi pop lucu aktif pas tombol dipencet."
-        : "Suara tombol dimatikan.",
-      tone: next ? "pink" : "blue",
-    });
-  };
-
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-5 lg:px-7 lg:pb-10 lg:pt-6">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="lg:hidden">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#2A3142]">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#2A3142] dark:text-[#F7F2F9]">
             catet gak sih<span className="text-[#EC4899]">?</span>
           </h1>
-          <p className="text-xs font-semibold text-[#7A6271]">
-            {todayLabel || "Dashboard Pengingat"}
+          <p className="text-xs font-medium text-[#7A6271] dark:text-[#B5A9BA]">
+            {todayLabel || "Hari ini"}
           </p>
         </div>
 
@@ -186,62 +216,38 @@ export default function DashboardPage() {
             value={quickSearch}
             onChange={(e) => setQuickSearch(e.target.value)}
             placeholder="Cari catatan di brankas, resep, atau link..."
-            className="min-h-[44px] w-full rounded-full border-2 border-[#F5D0DF] bg-white pl-10 pr-4 text-sm font-medium text-[#2A3142] placeholder-[#9B8592] shadow-2xs outline-none transition focus:border-[#EC4899]"
+            className="min-h-[44px] w-full rounded-full border-2 border-[#F5D0DF] bg-white pl-10 pr-4 text-sm font-medium text-[#2A3142] placeholder-[#9B8592] outline-none transition focus:border-[#EC4899] dark:border-[#3D2B3E] dark:bg-[#1E2132] dark:text-[#F7F2F9]"
           />
-          <svg
-            viewBox="0 0 20 20"
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-[#EC4899] stroke-[2.2]"
-          >
-            <circle cx="9" cy="9" r="5.5" />
-            <path d="M13.2 13.2L16.5 16.5" strokeLinecap="round" />
-          </svg>
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-[#9B8592]">
+            Q
+          </span>
         </div>
 
         <div className="order-2 flex items-center gap-2 sm:order-3">
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            title="Aktif/Nonaktifkan Suara Tombol"
-            className={`flex h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold transition ${
-              soundOn
-                ? "border-[#9CCBF4] bg-[#EEF7FF] text-[#245482]"
-                : "border-[#E5DCE1] bg-white text-[#7A6B75]"
-            }`}
-          >
-            <span>{soundOn ? "Suara: ON" : "Suara: OFF"}</span>
-          </button>
+          <span className="hidden rounded-full border border-[#F5D0DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#6E5665] dark:border-[#3D2B3E] dark:bg-[#1E2132] dark:text-[#C5B9CA] lg:inline-block">
+            {todayLabel || "Hari ini"}
+          </span>
 
           <button
             type="button"
             data-sound="none"
-            onClick={testAlarmNow}
-            title="Tes Bunyi Alarm Berangkat"
-            className="relative flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-xs font-bold text-white shadow-[0_6px_16px_rgba(244,114,182,0.35)] transition hover:brightness-105"
+            onClick={() => testAlarmNow()}
+            className="flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-xs font-bold text-white shadow-[0_6px_16px_rgba(244,114,182,0.3)]"
           >
-            <svg
-              viewBox="0 0 20 20"
-              className="h-4 w-4 fill-none stroke-current stroke-[2.2]"
-            >
-              <path
-                d="M10 3a5 5 0 00-5 5v3l-1.5 2h13L15 11V8a5 5 0 00-5-5zm-1.5 13a1.5 1.5 0 003 0"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
             <span>Alarm ({activeReminders.length})</span>
           </button>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_320px]">
-        <div className="space-y-5">
-          <section className="animate-soft-enter rounded-[30px] bg-gradient-to-r from-[#FF8BB5] via-[#F77EB0] to-[#8FBDF8] p-6 text-white shadow-[0_14px_32px_rgba(244,114,182,0.28)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_330px]">
+        <div className="space-y-6">
+          <section className="rounded-[30px] bg-gradient-to-r from-[#FF8BB5] via-[#F77EB0] to-[#8FBDF8] p-6 text-white shadow-[0_14px_32px_rgba(244,114,182,0.25)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full bg-white/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
-                Lagi Ngapain Sekarang?
+              <span className="rounded-full bg-white/25 px-3 py-1 text-[11px] font-bold tracking-wide">
+                LAGI NGAPAIN SEKARANG?
               </span>
               {contextFocus.updatedAt && (
-                <span className="text-xs font-semibold text-white/90">
+                <span className="text-xs font-medium text-white/90">
                   Update {contextFocus.updatedAt}
                 </span>
               )}
@@ -250,34 +256,34 @@ export default function DashboardPage() {
             <h2 className="mt-3 font-display text-2xl font-bold leading-snug">
               {contextFocus.text
                 ? contextFocus.text
-                : "Belum ada jangkar fokus yang dipasang hari ini"}
+                : "Belum ada fokus yang dipasang hari ini"}
             </h2>
             <p className="mt-1 text-xs font-medium text-white/90">
-              Biar pas kebuka tab atau chat lain kamu langsung ingat lagi
+              Biar pas kebuka tab atau chat lain kamu langsung inget lagi
               ngerjain apa.
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
                 href="/fokus"
-                className="inline-flex min-h-[40px] items-center rounded-full bg-white px-5 text-xs font-bold text-[#C9366E] shadow-sm transition hover:bg-[#FFF5F9]"
+                className="inline-flex min-h-[38px] items-center rounded-full bg-white px-5 text-xs font-bold text-[#C9366E] shadow-xs"
               >
-                {contextFocus.text ? "Ubah Fokus" : "Pasang Fokus Sekarang"}
+                {contextFocus.text ? "Ganti fokus" : "Pasang fokus sekarang"}
               </Link>
               <Link
                 href="/ceklis"
-                className="inline-flex min-h-[40px] items-center rounded-full border border-white/60 bg-white/20 px-4 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/30"
+                className="inline-flex min-h-[38px] items-center rounded-full border border-white/60 bg-white/20 px-4 text-xs font-bold text-white"
               >
-                Cek Barang Cabut
+                Cek barang cabut
               </Link>
             </div>
           </section>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="animate-soft-enter flex flex-col justify-between rounded-[26px] border-2 border-[#F8BBD0] bg-white p-4 shadow-[0_8px_24px_rgba(244,114,182,0.1)]">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-[26px] border-2 border-[#F8BBD0] bg-white p-5 shadow-[0_8px_24px_rgba(244,114,182,0.08)] dark:border-[#3D2B3E] dark:bg-[#1E2132]">
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="rounded-full bg-[#FDE4EC] px-3 py-0.5 text-[11px] font-bold text-[#B82E62]">
+                  <span className="rounded-full bg-[#FDE4EC] px-3 py-0.5 text-[11px] font-bold text-[#B82E62] dark:bg-[#342336] dark:text-[#FF9EC2]">
                     {activeMemories.length} ingatan aktif
                   </span>
                   <Link
@@ -288,16 +294,16 @@ export default function DashboardPage() {
                   </Link>
                 </div>
 
-                <h3 className="font-display text-lg font-bold text-[#2A3142]">
-                  Titip Ingatan Cepat
+                <h3 className="font-display text-lg font-bold text-[#2A3142] dark:text-[#F7F2F9]">
+                  Titip ingatan cepat
                 </h3>
 
                 {activeMemories.length > 0 ? (
-                  <ul className="mt-2.5 space-y-1.5">
+                  <ul className="mt-3 space-y-2">
                     {activeMemories.slice(0, 3).map((item) => (
                       <li
                         key={item.id}
-                        className="flex items-center gap-2 rounded-xl bg-[#FFF6FA] px-3 py-2 text-xs font-semibold text-[#2A3142]"
+                        className="flex items-center gap-2.5 rounded-xl bg-[#FFF6FA] px-3 py-2 text-xs font-semibold text-[#2A3142] dark:bg-[#272A3E] dark:text-[#F4EFF6]"
                       >
                         <button
                           type="button"
@@ -308,54 +314,54 @@ export default function DashboardPage() {
                                 m.id === item.id ? { ...m, done: true } : m
                               )
                             );
-                            triggerPopup({
-                              title: "Ingatan Beres!",
-                              message: `"${item.text}" ditandai selesai.`,
-                              tone: "pink",
-                            });
                           }}
                           aria-label="Selesaikan ingatan"
-                          className="h-4 w-4 shrink-0 rounded-full border-2 border-[#EC4899] bg-white hover:bg-[#FF8FB7]"
+                          className="h-4 w-4 shrink-0 rounded-full border-2 border-[#EC4899] bg-white dark:bg-[#1A1D2B]"
                         />
                         <span className="truncate">{item.text}</span>
+                        {item.spot && (
+                          <span className="ml-auto shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-[#7A6271] dark:bg-[#1A1D2B]">
+                            {item.spot}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-xs leading-relaxed text-[#6E5D6A]">
-                    Belum ada titipan ingatan. Catat posisi kunci, dompet, atau
-                    hal kecil yang baru kepikiran.
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#6E5D6A] dark:text-[#B5A9BA]">
+                    Belum ada titipan. Catat posisi barang atau spot rumah
+                    sebelum lupa.
                   </p>
                 )}
               </div>
 
               <Link
                 href="/ingatan"
-                className="mt-4 flex min-h-[40px] items-center justify-center rounded-full bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-xs font-bold text-white shadow-xs transition hover:brightness-105"
+                className="mt-5 flex min-h-[38px] items-center justify-center rounded-full bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-xs font-bold text-white"
               >
-                + Titip Ingatan Baru
+                + Titip ingatan baru
               </Link>
             </div>
 
-            <div className="animate-soft-enter flex flex-col justify-between rounded-[26px] border-2 border-[#9CCBF4] bg-gradient-to-br from-[#EDF6FF] to-white p-4 shadow-[0_8px_24px_rgba(92,164,234,0.12)]">
+            <div className="flex flex-col justify-between rounded-[26px] border-2 border-[#9CCBF4] bg-gradient-to-br from-[#EDF6FF] to-white p-5 shadow-[0_8px_24px_rgba(92,164,234,0.1)] dark:border-[#2B3D56] dark:from-[#1D273B] dark:to-[#1E2132]">
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="rounded-full bg-[#5CA4EA] px-3 py-0.5 text-[11px] font-bold text-white">
-                    {dailyTarget.lowEnergy ? "Mode Hemat Energi" : "Target Harian"}
+                    {dailyTarget.lowEnergy ? "Mode lowbat" : "Target harian"}
                   </span>
                   <Link
                     href="/target"
-                    className="text-xs font-bold text-[#2563EB] hover:underline"
+                    className="text-xs font-bold text-[#2563EB] hover:underline dark:text-[#7AB8F5]"
                   >
                     Atur →
                   </Link>
                 </div>
 
-                <h3 className="font-display text-lg font-bold text-[#2A3142]">
-                  Target Santai Hari Ini
+                <h3 className="font-display text-lg font-bold text-[#2A3142] dark:text-[#F7F2F9]">
+                  Target santai hari ini
                 </h3>
 
-                <div className="mt-2.5 rounded-2xl border border-[#B9DCF8] bg-white p-3">
+                <div className="mt-3 rounded-2xl border border-[#B9DCF8] bg-white p-3.5 dark:border-[#2E4460] dark:bg-[#191C2B]">
                   {dailyTarget.text ? (
                     <div className="flex items-center gap-2.5">
                       <button
@@ -363,23 +369,20 @@ export default function DashboardPage() {
                         data-sound="check"
                         onClick={() => {
                           const nextDone = !dailyTarget.done;
-                          setDailyTarget({
-                            ...dailyTarget,
-                            done: nextDone,
-                          });
+                          setDailyTarget({ ...dailyTarget, done: nextDone });
                           if (nextDone) {
                             triggerPopup({
-                              title: "Target Hari Ini Kelar!",
-                              message: `Keren! "${dailyTarget.text}" berhasil selesai.`,
+                              title: "Target hari ini kelar",
+                              message: dailyTarget.text,
                               tone: "celebrate",
                               celebrate: true,
                             });
                           }
                         }}
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-xs ${
                           dailyTarget.done
                             ? "border-[#5CA4EA] bg-[#5CA4EA] text-white"
-                            : "border-[#94C2EC] bg-white"
+                            : "border-[#94C2EC] bg-white dark:bg-[#25283C]"
                         }`}
                       >
                         {dailyTarget.done && "✓"}
@@ -388,14 +391,14 @@ export default function DashboardPage() {
                         className={`text-sm font-bold ${
                           dailyTarget.done
                             ? "text-[#7A8499] line-through"
-                            : "text-[#2A3142]"
+                            : "text-[#2A3142] dark:text-[#F7F2F9]"
                         }`}
                       >
                         {dailyTarget.text}
                       </span>
                     </div>
                   ) : (
-                    <p className="text-xs font-medium text-[#5C667E]">
+                    <p className="text-xs font-medium text-[#5C667E] dark:text-[#B5A9BA]">
                       Belum ada target hari ini. Pasang 1 target ringan biar
                       gak terbebani.
                     </p>
@@ -405,28 +408,28 @@ export default function DashboardPage() {
 
               <Link
                 href="/target"
-                className="mt-4 flex min-h-[40px] items-center justify-center rounded-full bg-[#5CA4EA] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#4692DF]"
+                className="mt-5 flex min-h-[38px] items-center justify-center rounded-full bg-[#5CA4EA] px-4 text-xs font-bold text-white"
               >
-                {dailyTarget.text ? "Edit Target" : "Pasang 1 Target"}
+                {dailyTarget.text ? "Edit target" : "Pasang 1 target"}
               </Link>
             </div>
           </div>
 
-          <section className="rounded-[26px] border-2 border-[#F5D0DF] bg-white/95 p-4 shadow-[0_8px_24px_rgba(244,114,182,0.08)]">
+          <section className="rounded-[26px] border-2 border-[#F5D0DF] bg-white/95 p-5 shadow-[0_8px_24px_rgba(244,114,182,0.08)] dark:border-[#3D2B3E] dark:bg-[#1E2132]/95">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h3 className="font-display text-base font-bold text-[#2A3142]">
-                  Brankas Anti-Kelelep ({activeVault.length})
+                <h3 className="font-display text-base font-bold text-[#2A3142] dark:text-[#F7F2F9]">
+                  Brankas catatan ({activeVault.length})
                 </h3>
-                <p className="text-xs text-[#6E5D6A]">
+                <p className="text-xs text-[#6E5D6A] dark:text-[#B5A9BA]">
                   Potongan chat penting, resep, modul & link tersimpan
                 </p>
               </div>
               <Link
                 href="/brankas"
-                className="rounded-full bg-[#FDE4EC] px-3.5 py-1.5 text-xs font-bold text-[#B82E62] transition hover:bg-[#F9C8D9]"
+                className="rounded-full bg-[#FDE4EC] px-3.5 py-1.5 text-xs font-bold text-[#B82E62] dark:bg-[#342336] dark:text-[#FF9EC2]"
               >
-                Buka Brankas →
+                Buka brankas →
               </Link>
             </div>
 
@@ -436,40 +439,35 @@ export default function DashboardPage() {
                   <Link
                     key={item.id}
                     href="/brankas"
-                    className="flex flex-col justify-between rounded-2xl border border-[#F5D0DF] bg-[#FFF8FB] p-3 transition hover:border-[#5CA4EA]"
+                    className="rounded-2xl border border-[#F5D0DF] bg-[#FFF8FB] p-3.5 dark:border-[#3D2B3E] dark:bg-[#25283C]"
                   >
-                    <div>
-                      <span className="inline-block rounded-full bg-[#DCEEFF] px-2.5 py-0.5 text-[10px] font-bold text-[#245482]">
-                        {item.tag}
-                      </span>
-                      <h4 className="mt-2 line-clamp-1 text-xs font-bold text-[#2A3142]">
-                        {item.title}
-                      </h4>
-                      <p className="mt-1 line-clamp-2 text-[11px] text-[#635660]">
-                        {item.content}
-                      </p>
-                    </div>
-                    <span className="mt-2.5 inline-block rounded-full bg-[#FF8FB7] px-3 py-1 text-center text-[11px] font-bold text-white">
-                      Lihat Detail
+                    <span className="inline-block rounded-full bg-[#DCEEFF] px-2.5 py-0.5 text-[10px] font-bold text-[#245482] dark:bg-[#253650] dark:text-[#9CCBF4]">
+                      {item.tag}
                     </span>
+                    <h4 className="mt-2 line-clamp-1 text-xs font-bold text-[#2A3142] dark:text-[#F7F2F9]">
+                      {item.title}
+                    </h4>
+                    <p className="mt-1 line-clamp-2 text-[11px] text-[#635660] dark:text-[#B5A9BA]">
+                      {item.content}
+                    </p>
                   </Link>
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-[#F3C6D7] bg-[#FFF8FB] p-4 text-center text-xs font-medium text-[#7A6271]">
+              <div className="rounded-2xl border border-dashed border-[#F3C6D7] bg-[#FFF8FB] p-4 text-center text-xs font-medium text-[#7A6271] dark:border-[#3D2B3E] dark:bg-[#25283C] dark:text-[#B5A9BA]">
                 {quickSearch
-                  ? "Tidak ada catatan brankas yang cocok dengan pencarian."
-                  : "Brankas masih kosong. Simpan pesan penting biar gak tenggelam di grup chat!"}
+                  ? "Gak ketemu catatan yang cocok."
+                  : "Brankas masih kosong. Simpan pesan penting biar gak tenggelam di grup chat."}
               </div>
             )}
           </section>
         </div>
 
-        <aside className="space-y-5">
-          <section className="rounded-[26px] border-2 border-[#F8BBD0] bg-white p-4 shadow-[0_8px_24px_rgba(244,114,182,0.12)]">
+        <aside className="space-y-6">
+          <section className="rounded-[26px] border-2 border-[#F8BBD0] bg-white p-5 shadow-[0_8px_24px_rgba(244,114,182,0.1)] dark:border-[#3D2B3E] dark:bg-[#1E2132]">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-[#2A3142]">
-                Pengingat Berangkat
+              <h3 className="font-display text-base font-bold text-[#2A3142] dark:text-[#F7F2F9]">
+                Pengingat berangkat
               </h3>
               <Link
                 href="/ceklis"
@@ -479,54 +477,82 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            <div className="space-y-2">
-              {reminders.slice(0, 3).map((rem) => (
-                <div
-                  key={rem.id}
-                  className={`flex items-center justify-between rounded-2xl p-3 transition ${
-                    rem.enabled
-                      ? "bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] text-white shadow-xs"
-                      : "border border-[#F0E4EA] bg-[#FAF6F8] text-[#5C5058]"
-                  }`}
-                >
-                  <div className="min-w-0 pr-2">
-                    <span className="font-display text-base font-bold">
-                      {rem.time}
-                    </span>
-                    <p className="truncate text-xs font-semibold opacity-95">
-                      {rem.label}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    data-sound="check"
-                    onClick={() => toggleReminder(rem.id)}
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+            <div className="space-y-2.5">
+              {reminders.slice(0, 3).map((rem) => {
+                const cd =
+                  rem.enabled && nowDate ? getShortCountdown(rem, nowDate) : null;
+                return (
+                  <div
+                    key={rem.id}
+                    className={`rounded-2xl p-3.5 transition ${
                       rem.enabled
-                        ? "bg-white text-[#C9366E]"
-                        : "bg-[#E2D6DC] text-[#4D4249]"
+                        ? "bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] text-white"
+                        : "border border-[#F0E4EA] bg-[#FAF6F8] text-[#5C5058] dark:border-[#2F3346] dark:bg-[#25283C] dark:text-[#B5A9BA]"
                     }`}
                   >
-                    {rem.enabled ? "AKTIF" : "MATI"}
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display text-base font-bold">
+                            {rem.snoozeTargetTime || rem.time}
+                          </span>
+                          {cd && (
+                            <span className="rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-bold">
+                              {cd}
+                            </span>
+                          )}
+                        </div>
+                        <p className="truncate text-xs font-medium opacity-95">
+                          {rem.label}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          data-sound="none"
+                          onClick={() => testAlarmNow(rem)}
+                          className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                            rem.enabled
+                              ? "bg-white/25 text-white"
+                              : "bg-white text-[#635660] dark:bg-[#1A1D2B]"
+                          }`}
+                        >
+                          Tes
+                        </button>
+                        <button
+                          type="button"
+                          data-sound="check"
+                          onClick={() => toggleReminder(rem.id)}
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                            rem.enabled
+                              ? "bg-white text-[#C9366E]"
+                              : "bg-[#E2D6DC] text-[#4D4249] dark:bg-[#35394F] dark:text-[#B5A9BA]"
+                          }`}
+                        >
+                          {rem.enabled ? "AKTIF" : "MATI"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
-          <section className="rounded-[26px] border-2 border-[#9CCBF4] bg-white p-4 shadow-[0_8px_24px_rgba(92,164,234,0.12)]">
+          <section className="rounded-[26px] border-2 border-[#9CCBF4] bg-white p-5 shadow-[0_8px_24px_rgba(92,164,234,0.1)] dark:border-[#2B3D56] dark:bg-[#1E2132]">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h3 className="font-display text-base font-bold text-[#2A3142]">
-                  Cek Sebelum Cabut
+                <h3 className="font-display text-base font-bold text-[#2A3142] dark:text-[#F7F2F9]">
+                  Cek sebelum cabut
                 </h3>
-                <p className="text-[11px] font-semibold text-[#5C667E]">
+                <p className="text-[11px] font-semibold text-[#5C667E] dark:text-[#B5A9BA]">
                   Keluar Rumah: {keluarSafeCount}/{keluarRumahList.length} aman
                 </p>
               </div>
               <Link
                 href="/ceklis"
-                className="rounded-full bg-[#DCEEFF] px-2.5 py-1 text-[11px] font-bold text-[#245482]"
+                className="rounded-full bg-[#DCEEFF] px-2.5 py-1 text-[11px] font-bold text-[#245482] dark:bg-[#253650] dark:text-[#9CCBF4]"
               >
                 Semua
               </Link>
@@ -539,20 +565,20 @@ export default function DashboardPage() {
                   type="button"
                   data-sound="check"
                   onClick={() => toggleKeluarItem(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${
+                  className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition ${
                     item.checked
-                      ? "border-[#9CCBF4] bg-[#EDF6FF] text-[#22517D]"
-                      : "border-[#FAD2E1] bg-[#FFF7FA] text-[#2A3142] hover:border-[#EC4899]"
+                      ? "border-[#9CCBF4] bg-[#EDF6FF] text-[#22517D] dark:border-[#2E4460] dark:bg-[#223047] dark:text-[#BAE0FF]"
+                      : "border-[#FAD2E1] bg-[#FFF7FA] text-[#2A3142] hover:border-[#EC4899] dark:border-[#3D2B3E] dark:bg-[#26293D] dark:text-[#F4EFF6]"
                   }`}
                 >
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold ${
                       item.checked
-                        ? "animate-pop-check bg-[#5CA4EA] text-white"
-                        : "bg-[#FF8FB7] text-white"
+                        ? "border-[#5CA4EA] bg-[#5CA4EA] text-white"
+                        : "border-[#F29EC0] bg-white dark:bg-[#1A1D2B]"
                     }`}
                   >
-                    {item.checked ? "✓" : "!"}
+                    {item.checked ? "✓" : ""}
                   </span>
                   <span className="truncate text-xs font-bold">
                     {item.label}
