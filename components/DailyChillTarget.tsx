@@ -8,7 +8,7 @@ interface DailyChillTargetProps {
   onChange: (next: DailyTarget) => void;
 }
 
-export function getLocalTodayKey(): string {
+function getLocalTodayKey(): string {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
