@@ -40,7 +40,7 @@ export interface VaultItem {
 }
 
 export type BuiltinRingtone = "pastel" | "calm" | "warm";
-export type RingtoneId = string;
+export type RingtoneId = string; // "pastel" | "calm" | "warm" | "custom:<id>"
 
 export interface CustomAlarmAudio {
   id: string;
