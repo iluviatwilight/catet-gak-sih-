@@ -237,30 +237,23 @@ export function playPreAlertChime(): void {
   }
 }
 
-export function playCustomAudioDataUrl(
-  dataUrl: string,
-  loop: boolean = false
-): void {
+export function playCustomAudioDataUrl(dataUrl: string): void {
   if (typeof window === "undefined" || !dataUrl) return;
   stopCustomAudioPlayback();
   try {
     const audio = new Audio(dataUrl);
-    audio.loop = loop;
     activeCustomPlayer = audio;
     audio.play().catch(() => {});
   } catch {
   }
 }
 
-export function playAlarmMelody(
-  ringtoneId: string = "pastel",
-  loopCustom: boolean = false
-): void {
+export function playAlarmMelody(ringtoneId: string = "pastel"): void {
   if (ringtoneId.startsWith("custom:")) {
     const customId = ringtoneId.replace("custom:", "");
     const found = getCustomAlarmAudios().find((item) => item.id === customId);
     if (found?.audioDataUrl) {
-      playCustomAudioDataUrl(found.audioDataUrl, loopCustom);
+      playCustomAudioDataUrl(found.audioDataUrl);
       return;
     }
   }
