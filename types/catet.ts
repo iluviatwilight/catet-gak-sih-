@@ -38,6 +38,15 @@ export interface ChecklistItem {
 
 export type SituationChecklists = Record<SituationKey, ChecklistItem[]>;
 
+export interface DepartureReminder {
+  id: string;
+  label: string;
+  time: string; // Format "HH:MM"
+  situation: SituationKey;
+  enabled: boolean;
+  lastTriggeredDate: string | null;
+}
+
 export const DEFAULT_CHECKLISTS: SituationChecklists = {
   "Keluar Rumah": [
     { id: "kr-1", label: "Kunci motor & kunci rumah", checked: false },
@@ -58,3 +67,22 @@ export const DEFAULT_CHECKLISTS: SituationChecklists = {
     { id: "br-4", label: "Kunci motor cadangan", checked: false },
   ],
 };
+
+export const DEFAULT_REMINDERS: DepartureReminder[] = [
+  {
+    id: "rem-1",
+    label: "Berangkat Kuliah / Kampus",
+    time: "07:15",
+    situation: "Berangkat",
+    enabled: true,
+    lastTriggeredDate: null,
+  },
+  {
+    id: "rem-2",
+    label: "Cabut Keluar Sore",
+    time: "16:00",
+    situation: "Keluar Rumah",
+    enabled: false,
+    lastTriggeredDate: null,
+  },
+];
