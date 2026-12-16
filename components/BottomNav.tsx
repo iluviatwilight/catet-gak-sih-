@@ -18,27 +18,22 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DCE3] bg-white/90 px-2 py-2 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#F5C6D6] bg-white/95 px-2 py-2 shadow-[0_-6px_20px_rgba(244,114,182,0.12)] backdrop-blur-md lg:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-6 gap-1">
+      <div className="mx-auto grid max-w-lg grid-cols-6 gap-1">
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-[42px] flex-col items-center justify-center rounded-xl px-1 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+              className={`flex min-h-[42px] flex-col items-center justify-center rounded-2xl px-1 py-1.5 text-[11px] font-bold transition ${
                 isActive
-                  ? "bg-gradient-to-r from-[#CFE7FA] to-[#FDE4EC] text-[#2A3142] shadow-2xs"
-                  : "text-[#6D768C] hover:bg-[#F6F9FC] hover:text-[#2A3142]"
+                  ? "bg-gradient-to-r from-[#FF8FB7] to-[#7AB8F5] text-white shadow-xs"
+                  : "text-[#635660] hover:bg-[#FFF0F6] hover:text-[#2A3142]"
               }`}
             >
               <span>{item.label}</span>
-              <span
-                className={`mt-1 h-1 w-4 rounded-full transition-opacity ${
-                  isActive ? "bg-[#E66C96] opacity-100" : "opacity-0"
-                }`}
-              />
             </Link>
           );
         })}
