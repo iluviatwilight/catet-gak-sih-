@@ -1,27 +1,82 @@
 "use client";
 
-import BottomNav from "@/components/BottomNav";
-import DailyChillTarget from "@/components/DailyChillTarget";
 import PageHeader from "@/components/PageHeader";
+import QuickExitChecklist from "@/components/QuickExitChecklist";
+import ReminderPanel from "@/components/ReminderPanel";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { DailyTarget } from "@/types/catet";
+import {
+  DEFAULT_CHECKLISTS,
+  SituationChecklists,
+  SituationKey,
+} from "@/types/catet";
 
-export default function TargetPage() {
-  const [dailyTarget, setDailyTarget] = useLocalStorage<DailyTarget>(
-    "catet:daily-target:v1",
-    { dateKey: "1970-01-01", text: "", done: false, lowEnergy: false }
+function createId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export default function CeklisPage() {
+  const [checklists, setChecklists] = useLocalStorage<SituationChecklists>(
+    "catet:quick-checklist:v1",
+    DEFAULT_CHECKLISTS
   );
 
+  const handleToggleItem = (situation: SituationKey, id: string) => {
+    setChecklists((prev) => ({
+      ...prev,
+      [situation]: prev[situation].map((item) =>
+        item.id === id ? { ...item, checked: !item.checked } : item
+      ),
+    }));
+  };
+
+  const handleResetSituation = (situation: SituationKey) => {
+    setChecklists((prev) => ({
+      ...prev,
+      [situation]: prev[situation].map((item) => ({
+        ...item,
+        checked: false,
+      })),
+    }));
+  };
+
+  const handleAddItem = (situation: SituationKey, label: string) => {
+    setChecklists((prev) => ({
+      ...prev,
+      [situation]: [
+        ...prev[situation],
+        { id: createId(), label, checked: false },
+      ],
+    }));
+  };
+
+  const handleDeleteItem = (situation: SituationKey, id: string) => {
+    setChecklists((prev) => ({
+      ...prev,
+      [situation]: prev[situation].filter((item) => item.id !== id),
+    }));
+  };
+
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-24 pt-6">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-5 lg:px-7 lg:pb-10 lg:pt-6">
       <PageHeader
-        title="Target Santai Hari Ini"
-        subtitle="Satu langkah kecil tetap dihitung progres"
+        title="Cek Kilat & Alarm Berangkat"
+        subtitle="Pasang alarm jam cabut dan pastikan barang bawaan aman"
       />
 
-      <DailyChillTarget value={dailyTarget} onChange={setDailyTarget} />
+      <div className="space-y-5">
+        <ReminderPanel />
 
-      <BottomNav />
+        <QuickExitChecklist
+          data={checklists}
+          onToggleItem={handleToggleItem}
+          onResetSituation={handleResetSituation}
+          onAddItem={handleAddItem}
+          onDeleteItem={handleDeleteItem}
+        />
+      </div>
     </main>
   );
 }
