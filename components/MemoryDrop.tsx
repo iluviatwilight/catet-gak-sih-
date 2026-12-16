@@ -17,153 +17,122 @@ export default function MemoryDrop({
   onToggle,
   onDelete,
 }: MemoryDropProps) {
-  const [input, setInput] = useState("");
-  const [justAdded, setJustAdded] = useState(false);
+  const [text, setText] = useState("");
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const trimmed = input.trim();
-    if (!trimmed) return;
-
-    onAdd(trimmed);
-    setInput("");
-    setJustAdded(true);
+    const cleaned = text.trim();
+    if (!cleaned) return;
+    onAdd(cleaned);
+    setText("");
     triggerPopup({
-      title: "Ingatan Dititipin!",
-      message: trimmed,
+      title: "Ingatan dititipkan",
+      message: cleaned,
       tone: "pink",
     });
-    window.setTimeout(() => setJustAdded(false), 1200);
   };
 
-  return (
-    <section
-      aria-label="Titip ingatan cepat"
-      className="animate-soft-enter rounded-[26px] border-2 border-[#F8BBD0] bg-white p-4 shadow-[0_8px_24px_rgba(244,114,182,0.1)]"
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <h2 className="font-display text-base font-bold text-[#2A3142]">
-            Titip Ingatan Cepat
-          </h2>
-          <p className="text-xs text-[#6E5D6A]">
-            Catat posisi barang atau hal kecil yang baru kepikiran
-          </p>
-        </div>
-        {justAdded && (
-          <span className="animate-pop-check rounded-full bg-[#FF8FB7] px-3 py-1 text-[11px] font-bold text-white">
-            Dititipin!
-          </span>
-        )}
-      </div>
+  const activeItems = items.filter((item) => !item.done);
+  const doneItems = items.filter((item) => item.done);
 
+  return (
+    <section className="rounded-[26px] border-2 border-[#F8BBD0] bg-white p-5 shadow-[0_8px_24px_rgba(244,114,182,0.08)] dark:border-[#3D2B3E] dark:bg-[#1E2132]">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
           type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Contoh: Kunci motor di laci meja..."
-          className="min-h-[44px] flex-1 rounded-2xl border-2 border-[#F5D0DF] bg-[#FFF8FB] px-3.5 text-sm font-medium text-[#2A3142] placeholder-[#9B8592] outline-none transition focus:border-[#EC4899] focus:bg-white"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Misal: Kunci cadangan ditaruh di laci meja"
+          className="min-h-[44px] flex-1 rounded-2xl border-2 border-[#F5D0DF] bg-[#FFF8FB] px-3.5 text-sm font-medium text-[#2A3142] outline-none focus:border-[#EC4899] dark:border-[#4A354E] dark:bg-[#1A1D2B] dark:text-white"
         />
         <button
           type="submit"
           data-sound="save"
-          disabled={!input.trim()}
-          className="min-h-[44px] shrink-0 rounded-2xl bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-sm font-bold text-white shadow-xs transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={!text.trim()}
+          className="min-h-[44px] shrink-0 rounded-2xl bg-gradient-to-r from-[#FF8FB7] to-[#EC4899] px-4 text-xs font-bold text-white disabled:opacity-45"
         >
           Titip
         </button>
       </form>
 
-      {items.length > 0 ? (
-        <ul className="mt-3 space-y-2">
-          {items.map((item) => (
-            <li
+      <div className="mt-4 space-y-2">
+        {activeItems.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-[#F3C6D7] bg-[#FFF9FC] p-4 text-center text-xs text-[#7A6271] dark:border-[#3D2B3E] dark:bg-[#25283C] dark:text-[#B5A9BA]">
+            Belum ada titipan aktif. Pilih spot di atas lalu catat posisi
+            barangmu.
+          </p>
+        ) : (
+          activeItems.map((item) => (
+            <div
               key={item.id}
-              className={`animate-soft-enter flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition-all ${
-                item.done
-                  ? "border-[#EAE2E6] bg-[#FAF7F8] opacity-65"
-                  : "border-[#B9DCF8] bg-[#EFF7FF]"
-              }`}
+              className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#FAD2E1] bg-[#FFF7FA] px-3.5 py-2.5 dark:border-[#3D2B3E] dark:bg-[#25283C]"
             >
               <button
                 type="button"
                 data-sound="check"
-                onClick={() => {
-                  onToggle(item.id);
-                  if (!item.done) {
-                    triggerPopup({
-                      title: "Satu Ingatan Beres!",
-                      message: item.text,
-                      tone: "blue",
-                    });
-                  }
-                }}
-                aria-label={
-                  item.done ? "Tandai belum selesai" : "Tandai selesai"
-                }
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                  item.done
-                    ? "animate-pop-check border-[#5CA4EA] bg-[#5CA4EA] text-white"
-                    : "border-[#8CBDE8] bg-white hover:border-[#EC4899]"
-                }`}
-              >
-                {item.done && (
-                  <svg
-                    viewBox="0 0 16 16"
-                    className="h-3.5 w-3.5 fill-none stroke-current stroke-[2.8]"
-                  >
-                    <path
-                      d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </button>
-
-              <span
                 onClick={() => onToggle(item.id)}
-                className={`flex-1 cursor-pointer select-none text-sm leading-snug transition-all ${
-                  item.done
-                    ? "text-[#7D757B] line-through decoration-[#EC4899] decoration-2"
-                    : "font-semibold text-[#2A3142]"
-                }`}
-              >
-                {item.text}
-              </span>
-
+                aria-label="Tandai ketemu"
+                className="h-5 w-5 shrink-0 rounded-full border-2 border-[#EC4899] bg-white dark:bg-[#1A1D2B]"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-[#2A3142] dark:text-[#F4EFF6]">
+                  {item.text}
+                </p>
+              </div>
+              {item.spot && (
+                <span className="shrink-0 rounded-full bg-[#DCEEFF] px-2.5 py-0.5 text-[10px] font-bold text-[#245482] dark:bg-[#243652] dark:text-[#9CCBF4]">
+                  {item.spot}
+                </span>
+              )}
               <button
                 type="button"
                 data-sound="delete"
-                onClick={() => {
-                  onDelete(item.id);
-                  triggerPopup({
-                    title: "Ingatan Dihapus",
-                    tone: "pink",
-                  });
-                }}
+                onClick={() => onDelete(item.id)}
                 aria-label="Hapus ingatan"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#8A7D86] transition hover:bg-[#FDE4EC] hover:text-[#BE185D]"
+                className="px-1 text-xs font-bold text-[#8E7D87] hover:text-[#BE185D]"
               >
-                <svg
-                  viewBox="0 0 20 20"
-                  className="h-4 w-4 fill-none stroke-current stroke-[2]"
-                >
-                  <path
-                    d="M6 6l8 8M14 6l-8 8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                ×
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-3 rounded-2xl border border-dashed border-[#F3C6D7] bg-[#FFF7FA] px-3 py-3 text-center text-xs font-medium text-[#88707E]">
-          Masih kosong. Kalau ada yang baru keinget, langsung titip di atas ya.
-        </p>
+            </div>
+          ))
+        )}
+      </div>
+
+      {doneItems.length > 0 && (
+        <div className="mt-5 border-t border-[#F3DCE6] pt-3.5 dark:border-[#3D2B3E]">
+          <p className="mb-2 text-[11px] font-bold text-[#7A6271] dark:text-[#B5A9BA]">
+            Sudah beres ({doneItems.length})
+          </p>
+          <div className="space-y-1.5">
+            {doneItems.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF6F8] px-3 py-2 text-xs text-[#7A6271] dark:bg-[#1A1D2B] dark:text-[#9B8FA3]"
+              >
+                <button
+                  type="button"
+                  data-sound="check"
+                  onClick={() => onToggle(item.id)}
+                  className="flex flex-1 items-center gap-2 text-left"
+                >
+                  <span className="font-bold text-[#5CA4EA]">✓</span>
+                  <span className="line-through">{item.text}</span>
+                </button>
+                {item.spot && (
+                  <span className="text-[10px] opacity-75">{item.spot}</span>
+                )}
+                <button
+                  type="button"
+                  data-sound="delete"
+                  onClick={() => onDelete(item.id)}
+                  className="px-1 font-bold hover:text-[#BE185D]"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </section>
   );
