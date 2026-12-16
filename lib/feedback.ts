@@ -1,11 +1,9 @@
 "use client";
 
-export type PopupTone = "pink" | "blue" | "celebrate";
-
 export interface PopupPayload {
   title: string;
   message?: string;
-  tone?: PopupTone;
+  tone?: "pink" | "blue" | "celebrate";
   celebrate?: boolean;
 }
 
