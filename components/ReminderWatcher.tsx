@@ -118,7 +118,7 @@ export default function ReminderWatcher() {
       setHoldProgress(0);
       setStrictHint(false);
 
-      playAlarmMelody(reminder.ringtone, true);
+      playAlarmMelody(reminder.ringtone);
       triggerAlarmVibration();
 
       const unchecked = (checklists[reminder.situation] ?? []).filter(
@@ -222,6 +222,7 @@ export default function ReminderWatcher() {
         window.localStorage.setItem(REMINDERS_KEY, JSON.stringify(updatedList));
         window.dispatchEvent(new Event("catet:reminders-updated"));
       } catch {
+        // Abaikan
       }
     }
   }, [triggerRinging]);
@@ -304,6 +305,7 @@ export default function ReminderWatcher() {
       );
       window.dispatchEvent(new Event("catet:checklists-updated"));
     } catch {
+      // Abaikan
     }
   };
 
@@ -332,6 +334,7 @@ export default function ReminderWatcher() {
       window.localStorage.setItem(REMINDERS_KEY, JSON.stringify(updated));
       window.dispatchEvent(new Event("catet:reminders-updated"));
     } catch {
+      // Abaikan
     }
 
     stopAndCloseAlarm();
@@ -485,9 +488,7 @@ export default function ReminderWatcher() {
                   >
                     {item.checked ? "✓" : ""}
                   </span>
-                  <span
-                    className={item.checked ? "line-through opacity-75" : ""}
-                  >
+                  <span className={item.checked ? "line-through opacity-75" : ""}>
                     {item.label}
                   </span>
                 </button>
@@ -522,7 +523,7 @@ export default function ReminderWatcher() {
                     stopAlarmSpeech();
                     stopCustomAudioPlayback();
                   } else {
-                    playAlarmMelody(ringingReminder.ringtone, true);
+                    playAlarmMelody(ringingReminder.ringtone);
                   }
                   return next;
                 });
