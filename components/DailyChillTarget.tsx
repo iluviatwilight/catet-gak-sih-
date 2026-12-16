@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { triggerPopup } from "@/lib/feedback";
 import { DailyTarget } from "@/types/catet";
 
 interface DailyChillTargetProps {
@@ -64,36 +65,60 @@ export default function DailyChillTarget({
         text: trimmed,
         done: trimmed ? value.done : false,
       });
+      if (trimmed) {
+        triggerPopup({
+          title: "Target Hari Ini Dipasang!",
+          message: trimmed,
+          tone: "blue",
+        });
+      }
     }
   };
 
   const toggleDone = () => {
     if (!value.text.trim()) return;
+    const nextDone = !value.done;
     onChange({
       ...value,
       dateKey: getLocalTodayKey(),
-      done: !value.done,
+      done: nextDone,
     });
+    if (nextDone) {
+      triggerPopup({
+        title: "Target Hari Ini Kelar!",
+        message: `Mantap! "${value.text}" berhasil selesai.`,
+        tone: "celebrate",
+        celebrate: true,
+      });
+    }
   };
 
   const toggleLowEnergy = () => {
+    const nextLow = !value.lowEnergy;
     onChange({
       ...value,
-      lowEnergy: !value.lowEnergy,
+      lowEnergy: nextLow,
+    });
+    triggerPopup({
+      title: nextLow ? "Mode Hemat Energi ON" : "Mode Normal Aktif",
+      message: nextLow
+        ? "Santai aja hari ini, cukup 1 hal paling ringan."
+        : "Siap jalanin target harianmu.",
+      tone: nextLow ? "pink" : "blue",
     });
   };
 
   return (
     <section
       aria-label="Target santai hari ini"
-      className={`animate-soft-enter rounded-3xl border p-4 shadow-sm transition-colors ${
+      className={`animate-soft-enter rounded-[26px] border-2 p-4 shadow-[0_8px_24px_rgba(92,164,234,0.12)] transition-colors ${
         value.lowEnergy
-          ? "border-[#F3BFD1] bg-[#FFF5F8]"
-          : "border-[#C7E2FA] bg-[#F4F9FE]"
+          ? "border-[#F48FB1] bg-gradient-to-br from-[#FFF0F6] to-white"
+          : "border-[#9CCBF4] bg-gradient-to-br from-[#EAF5FF] to-white"
       }`}
     >
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-base font-semibold text-[#2A3142]">
+        <h2 className="font-display text-base font-bold text-[#2A3142]">
           Target Santai Hari Ini
         </h2>
 
@@ -101,39 +126,40 @@ export default function DailyChillTarget({
           type="button"
           onClick={toggleLowEnergy}
           aria-pressed={value.lowEnergy}
-          className={`min-h-[32px] rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-95 ${
+          className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-bold transition ${
             value.lowEnergy
-              ? "border-[#EE9EB9] bg-[#FDE4EC] text-[#9A3256]"
-              : "border-[#B9DCF8] bg-white text-[#46536E] hover:bg-[#E3F1FC]"
+              ? "bg-[#EC4899] text-white shadow-xs"
+              : "bg-[#DCEEFF] text-[#235280] hover:bg-[#C7E3FC]"
           }`}
         >
-          {value.lowEnergy ? "Mode Hemat Energi: ON" : "Mode Hemat Energi"}
+          {value.lowEnergy ? "Hemat Energi: ON" : "Mode Hemat Energi"}
         </button>
       </div>
 
-      <p className="mb-3 text-xs text-[#5C667E]">
+      <p className="mb-3 text-xs font-medium text-[#525D75]">
         {value.lowEnergy
-          ? "Lagi lowbat? Cukup pasang 1 hal paling ringan hari ini. Selesai syukur, belum juga gak apa-apa."
+          ? "Lagi lowbat? Pasang 1 hal paling ringan hari ini. Selesai syukur, belum juga gak apa-apa."
           : "Cukup 1 target utama biar hari ini terasa jalan tanpa bikin kewalahan."}
       </p>
 
       <div className="flex items-center gap-2.5">
         <button
           type="button"
+          data-sound="check"
           onClick={toggleDone}
           disabled={!value.text.trim()}
           aria-label={
             value.done ? "Batalkan selesai target" : "Selesaikan target hari ini"
           }
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 transition disabled:cursor-not-allowed disabled:opacity-40 ${
             value.done
-              ? "animate-pop-check border-[#7EC1F3] bg-[#BDE0FC] text-[#2A3142]"
-              : "border-[#B9C9DC] bg-white text-transparent hover:border-[#8BC2F0]"
+              ? "animate-pop-check border-[#5CA4EA] bg-[#5CA4EA] text-white"
+              : "border-[#94C2EC] bg-white text-transparent hover:border-[#EC4899]"
           }`}
         >
           <svg
             viewBox="0 0 20 20"
-            className="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+            className="h-5 w-5 fill-none stroke-current stroke-[2.8]"
           >
             <path
               d="M4.5 10.5L8.2 14L15.5 6"
@@ -158,16 +184,16 @@ export default function DailyChillTarget({
               ? "Misal: Mandi & minum air putih yang cukup"
               : "Misal: Cicil 1 bagian tugas kuliah"
           }
-          className={`min-h-[44px] flex-1 rounded-2xl border bg-white px-3.5 text-sm outline-none transition ${
+          className={`min-h-[44px] flex-1 rounded-2xl border-2 bg-white px-3.5 text-sm outline-none transition ${
             value.done
-              ? "border-[#CFE7FA] text-[#7A8499] line-through"
-              : "border-[#D5E4F2] font-medium text-[#2A3142] focus:border-[#94C9F5] focus:ring-2 focus:ring-[#E3F1FC]"
+              ? "border-[#B9DCF8] text-[#7A8499] line-through"
+              : "border-[#CFE6FA] font-semibold text-[#2A3142] focus:border-[#5CA4EA]"
           }`}
         />
       </div>
 
       {value.done && value.text.trim() && (
-        <p className="mt-2.5 text-xs font-semibold text-[#3C6E9C]">
+        <p className="mt-2.5 text-xs font-bold text-[#2563EB]">
           Mantap, target hari ini sudah kelar!
         </p>
       )}
