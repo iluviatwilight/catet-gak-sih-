@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Caveat, DM_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 
@@ -11,6 +11,7 @@ const dmSans = DM_Sans({
 const fraunces = Fraunces({
   subsets: ["latin"],
   variable: "--font-display",
+  style: ["normal", "italic"],
   weight: ["600", "700"],
 });
 
@@ -26,6 +27,10 @@ export const metadata: Metadata = {
     "Catatan santai anti-lupa, fokus harian, spot barang & singgah, target santai, smart alarm, dan brankas catatan.",
 };
 
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -34,6 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${dmSans.variable} ${fraunces.variable} ${caveat.variable}`}
     >
       <body className="antialiased">{children}</body>
