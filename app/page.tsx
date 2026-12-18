@@ -10,10 +10,6 @@ import React, {
   useState,
 } from "react";
 
-// ============================================================================
-// 1. TYPES, DEFAULT DATA & NORMALIZERS
-// ============================================================================
-
 type SituationKey = "Keluar Rumah" | "Berangkat" | "Mau Tidur";
 type VaultTag = "Penting" | "Resep" | "Modul" | "Link";
 type TabId =
@@ -24,6 +20,10 @@ type TabId =
   | "ceklis"
   | "brankas"
   | "pengaturan";
+type MobileTabId = Extract<
+  TabId,
+  "dashboard" | "ingatan" | "ceklis" | "brankas"
+>;
 
 interface ChecklistItem {
   id: string;
@@ -240,6 +240,13 @@ const TAG_STYLES: Record<VaultTag, string> = {
   Link: "bg-[#A78BFA] text-white border-[#8B5CF6]",
 };
 
+const MOBILE_NAV_ITEMS: { id: MobileTabId; label: string }[] = [
+  { id: "dashboard", label: "Beranda" },
+  { id: "ingatan", label: "Spot" },
+  { id: "ceklis", label: "Alarm" },
+  { id: "brankas", label: "Brankas" },
+];
+
 function createId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -321,10 +328,6 @@ function formatSpokenTime(timeStr: string): string {
   return `jam ${h} lewat ${m} menit`;
 }
 
-// ============================================================================
-// 2. HOOK & WEB AUDIO SOUND ENGINE
-// ============================================================================
-
 function useLocalStorage<T>(
   key: string,
   initialValue: T
@@ -337,9 +340,7 @@ function useLocalStorage<T>(
       if (item !== null) {
         setStoredValue(JSON.parse(item) as T);
       }
-    } catch {
-      // Abaikan jika gagal membaca localStorage
-    }
+    } catch {}
   }, [key]);
 
   const setValue = useCallback(
@@ -348,9 +349,7 @@ function useLocalStorage<T>(
         const nextValue = value instanceof Function ? value(prev) : value;
         try {
           window.localStorage.setItem(key, JSON.stringify(nextValue));
-        } catch {
-          // Abaikan jika penyimpanan penuh
-        }
+        } catch {}
         return nextValue;
       });
     },
@@ -403,9 +402,7 @@ function playButtonPop(): void {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.07);
-  } catch {
-    // Abaikan error audio
-  }
+  } catch {}
 }
 
 function playCheckChime(): void {
@@ -428,9 +425,7 @@ function playCheckChime(): void {
       osc.start(start);
       osc.stop(start + 0.2);
     });
-  } catch {
-    // Abaikan error audio
-  }
+  } catch {}
 }
 
 function playSaveSuccess(): void {
@@ -453,9 +448,7 @@ function playSaveSuccess(): void {
       osc.start(start);
       osc.stop(start + 0.24);
     });
-  } catch {
-    // Abaikan error audio
-  }
+  } catch {}
 }
 
 function playDeleteSwipe(): void {
@@ -477,9 +470,7 @@ function playDeleteSwipe(): void {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.11);
-  } catch {
-    // Abaikan error audio
-  }
+  } catch {}
 }
 
 function playCelebrationFanfare(): void {
@@ -502,9 +493,7 @@ function playCelebrationFanfare(): void {
       osc.start(start);
       osc.stop(start + 0.36);
     });
-  } catch {
-    // Abaikan error audio
-  }
+  } catch {}
 }
 
 function playPreAlertChime(): void {
@@ -526,9 +515,7 @@ function playPreAlertChime(): void {
       osc.start(start);
       osc.stop(start + 0.35);
     });
-  } catch {
-    // Abaikan error audio
-  }
+  } catch {}
 }
 
 function playAlarmMelody(ringtone = "pastel"): void {
@@ -582,18 +569,14 @@ function playAlarmMelody(ringtone = "pastel"): void {
       osc.start(start);
       osc.stop(start + 0.4);
     });
-  } catch {
-    // Abaikan jika browser memblokir autoplay audio
-  }
+  } catch {}
 }
 
 function triggerAlarmVibration(): void {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     try {
       navigator.vibrate([300, 140, 300, 140, 480]);
-    } catch {
-      // Abaikan pada perangkat tanpa getar
-    }
+    } catch {}
   }
 }
 
@@ -606,18 +589,14 @@ function speakAlarmText(text: string): void {
     utterance.rate = 0.94;
     utterance.pitch = 0.96;
     window.speechSynthesis.speak(utterance);
-  } catch {
-    // Abaikan jika TTS tidak tersedia
-  }
+  } catch {}
 }
 
 function stopAlarmSpeech(): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
-  } catch {
-    // Abaikan
-  }
+  } catch {}
 }
 
 function getCountdownInfo(
@@ -741,9 +720,7 @@ async function copyTextSafe(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch {
-    // Fallback
-  }
+  } catch {}
 
   try {
     const textarea = document.createElement("textarea");
@@ -761,9 +738,76 @@ async function copyTextSafe(text: string): Promise<boolean> {
   }
 }
 
-// ============================================================================
-// 3. SUB-COMPONENTS
-// ============================================================================
+function MobileNavIcon({ id, active }: { id: MobileTabId; active: boolean }) {
+  const cls = `h-5 w-5 transition-colors ${
+    active
+      ? "text-[#EC4899] dark:text-[#FF8FB7]"
+      : "text-[#8A7D88] dark:text-[#8E869A]"
+  }`;
+
+  if (id === "dashboard") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={cls}
+      >
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+      </svg>
+    );
+  }
+  if (id === "ingatan") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={cls}
+      >
+        <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
+        <circle cx="12" cy="11" r="2.2" />
+      </svg>
+    );
+  }
+  if (id === "ceklis") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={cls}
+      >
+        <circle cx="12" cy="13" r="7.5" />
+        <path d="M12 9.5V13l2.2 1.5M5 3.5 2.5 6M19 3.5 21.5 6" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cls}
+    >
+      <rect x="4" y="10" width="16" height="10" rx="2.5" />
+      <path d="M8 10V7.5a4 4 0 0 1 8 0V10" />
+    </svg>
+  );
+}
 
 function PageHeader({
   title,
@@ -1979,9 +2023,7 @@ function AntiSinkVault({
                       : "bg-[#F8ECF2] text-[#6B5864] hover:bg-[#F3DCE7] dark:bg-[#2A2D42] dark:text-[#B5A9BA]"
                   }`}
                 >
-                  {tag === "Semua"
-                    ? "Semua"
-                    : TAG_LABELS[tag as VaultTag]}
+                  {tag === "Semua" ? "Semua" : TAG_LABELS[tag as VaultTag]}
                 </button>
               );
             })}
@@ -2554,9 +2596,7 @@ function ReminderPanel({
                         try {
                           const audio = new Audio(snd.dataUrl);
                           audio.play().catch(() => {});
-                        } catch {
-                          // Abaikan jika gagal diputar
-                        }
+                        } catch {}
                       }}
                       className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
                         customSoundId === snd.id
@@ -2736,16 +2776,11 @@ function ReminderPanel({
   );
 }
 
-// ============================================================================
-// 4. MAIN APPLICATION
-// ============================================================================
-
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const [nowDate, setNowDate] = useState<Date | null>(null);
   const [quickSearch, setQuickSearch] = useState("");
 
-  // Theme & Sound States
   const [theme, setTheme] = useLocalStorage<"light" | "dark">(
     "catet:theme:v1",
     "light"
@@ -2755,7 +2790,6 @@ export default function HomePage() {
     true
   );
 
-  // Custom Recorded & Uploaded Audio Sounds for Alarms
   const [customSounds, setCustomSounds] = useLocalStorage<CustomSound[]>(
     "catet:custom-alarm-sounds:v1",
     []
@@ -2773,7 +2807,6 @@ export default function HomePage() {
   const alarmAudioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Indoor Spots & Outdoor Singgah / Parkiran Logs
   const [indoorSpots, setIndoorSpots] = useLocalStorage<IndoorSpot[]>(
     "catet:indoor-spots:v1",
     DEFAULT_INDOOR_SPOTS
@@ -2783,7 +2816,6 @@ export default function HomePage() {
     []
   );
 
-  // Core Productivity States
   const [contextFocus, setContextFocus] = useLocalStorage<ContextFocus>(
     "catet:context-focus:v1",
     { text: "", updatedAt: null }
@@ -2819,12 +2851,10 @@ export default function HomePage() {
     DEFAULT_REMINDERS
   );
 
-  // Popup Toast & Celebration Modal States
   const [toast, setToast] = useState<PopupItem | null>(null);
   const [celebration, setCelebration] = useState<PopupItem | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  // Active Ringing Alarm Modal States
   const [ringingReminder, setRingingReminder] = useState<ReminderItem | null>(
     null
   );
@@ -2911,9 +2941,7 @@ export default function HomePage() {
       try {
         alarmAudioRef.current.pause();
         alarmAudioRef.current.currentTime = 0;
-      } catch {
-        // Abaikan
-      }
+      } catch {}
       alarmAudioRef.current = null;
     }
   }, []);
@@ -3168,7 +3196,6 @@ export default function HomePage() {
     setHoldProgress(0);
   };
 
-  // Voice Recording & File Upload Handlers
   const startVoiceRecording = async () => {
     if (
       typeof navigator === "undefined" ||
@@ -3304,7 +3331,6 @@ export default function HomePage() {
     }
   };
 
-  // Memory & Checklist & Vault Handlers
   const handleAddMemory = ({
     text,
     spot,
@@ -3459,6 +3485,16 @@ export default function HomePage() {
     ? /^https?:\/\//i.test(ringingReminder.note.trim())
     : false;
 
+  const handleTestAlarmFromHeader = () =>
+    triggerRinging(
+      activeReminders[0] || {
+        id: "preview",
+        label: "Waktunya Berangkat!",
+        time: nowDate ? getCurrentHHMM(nowDate) : "07:15",
+        situation: "Keluar Rumah",
+      }
+    );
+
   return (
     <div className={theme === "dark" ? "dark" : ""}>
       <div className="relative min-h-dvh overflow-x-hidden bg-gradient-to-br from-[#FDF4F7] via-[#FAF7FC] to-[#EEF6FD] text-[#2A3142] antialiased transition-colors duration-300 dark:from-[#131520] dark:via-[#181A28] dark:to-[#141C2B] dark:text-[#F4EFF6]">
@@ -3520,9 +3556,9 @@ export default function HomePage() {
           {/* Main Content Area */}
           <div className="min-w-0 flex-1">
             {activeTab === "dashboard" && (
-              <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                  <div className="lg:hidden">
+                  <div className="order-1 lg:hidden">
                     <h1 className="font-display text-2xl font-bold tracking-tight text-[#2A3142] dark:text-[#F7F2F9]">
                       catet gak sih<span className="text-[#EC4899]">?</span>
                     </h1>
@@ -3549,24 +3585,65 @@ export default function HomePage() {
                       {todayLabel}
                     </span>
 
+                    {/* Desktop: Tes Alarm pill */}
                     <button
                       type="button"
                       data-sound="none"
-                      onClick={() =>
-                        triggerRinging(
-                          activeReminders[0] || {
-                            id: "preview",
-                            label: "Waktunya Berangkat!",
-                            time: nowDate ? getCurrentHHMM(nowDate) : "07:15",
-                            situation: "Keluar Rumah",
-                          }
-                        )
-                      }
-                      className="flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-xs font-bold text-white shadow-xs transition hover:brightness-105"
+                      onClick={handleTestAlarmFromHeader}
+                      className="hidden h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF8FB7] to-[#F472B6] px-4 text-xs font-bold text-white shadow-xs transition hover:brightness-105 lg:flex"
                     >
                       <span>🔔</span>
                       <span>Tes Alarm ({activeReminders.length})</span>
                     </button>
+
+                    {/* Mobile: Ikon Lonceng Tes Alarm + Gear Pengaturan */}
+                    <div className="flex items-center gap-2 lg:hidden">
+                      <button
+                        type="button"
+                        data-sound="none"
+                        onClick={handleTestAlarmFromHeader}
+                        aria-label={`Tes Alarm (${activeReminders.length} aktif)`}
+                        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#F5D0DF] bg-[#FFFDF9] text-[#EC4899] shadow-xs transition active:scale-95 dark:border-[#3D2B3E] dark:bg-[#1E2132] dark:text-[#FF8FB7]"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-5 w-5"
+                        >
+                          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+                          <path d="M13.7 20a2 2 0 0 1-3.4 0" />
+                        </svg>
+                        {activeReminders.length > 0 && (
+                          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EC4899] px-1 text-[10px] font-bold text-white shadow-2xs">
+                            {activeReminders.length}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("pengaturan")}
+                        aria-label="Pengaturan"
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F5D0DF] bg-[#FFFDF9] text-[#6E5665] shadow-xs transition active:scale-95 dark:border-[#3D2B3E] dark:bg-[#1E2132] dark:text-[#C5B9CA]"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-5 w-5"
+                        >
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </header>
 
@@ -3894,7 +3971,7 @@ export default function HomePage() {
             )}
 
             {activeTab === "fokus" && (
-              <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <PageHeader
                   title="🎯 Fokus Sekarang"
                   subtitle="Tulis 1 aktivitas utama biar nggak gampang ke-distract"
@@ -3909,7 +3986,7 @@ export default function HomePage() {
             )}
 
             {activeTab === "ingatan" && (
-              <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <PageHeader
                   title="🧠 Spot Barang & Jejak Singgah"
                   subtitle="Atur ruangan di rumah & catat tempat singgah atau parkir di luar"
@@ -3940,7 +4017,7 @@ export default function HomePage() {
             )}
 
             {activeTab === "target" && (
-              <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <PageHeader
                   title="🌿 Target Santai"
                   subtitle="Cukup 1 target ringan biar hari ini jalan tanpa ribet"
@@ -3955,7 +4032,7 @@ export default function HomePage() {
             )}
 
             {activeTab === "ceklis" && (
-              <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <PageHeader
                   title="⏰ Smart Alarm & Cek Barang"
                   subtitle="Atur pengingat cerdas & pastikan barang penting nggak ketinggalan"
@@ -3984,7 +4061,7 @@ export default function HomePage() {
             )}
 
             {activeTab === "brankas" && (
-              <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <PageHeader
                   title="🔐 Brankas Catatan"
                   subtitle="Simpan chat penting, resep, modul & link biar nggak kelelep"
@@ -4001,7 +4078,7 @@ export default function HomePage() {
             )}
 
             {activeTab === "pengaturan" && (
-              <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
+              <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-7">
                 <PageHeader
                   title="⚙️ Pengaturan"
                   subtitle="Tema, suara tombol, rekam/upload suara alarm, dan uji coba"
@@ -4289,27 +4366,40 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Mobile Bottom Navigation */}
+        {/* Mobile Bottom Navigation (4 tab rapi dengan ikon garis) */}
         <nav
           aria-label="Navigasi utama"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-[#F5C6D6] bg-[#FFFDF9]/95 px-1.5 py-1.5 shadow-[0_-6px_20px_rgba(244,114,182,0.1)] backdrop-blur-md dark:border-[#34293D] dark:bg-[#1B1E2E]/95 lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-[#F5DDE6]/90 bg-[#FFFDF9]/90 px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md dark:border-[#302A3D] dark:bg-[#1B1E2E]/90 lg:hidden"
         >
-          <div className="mx-auto grid max-w-lg grid-cols-7 gap-0.5">
-            {navItems.map((item) => {
+          <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+            {MOBILE_NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-bold transition ${
-                    isActive
-                      ? "bg-gradient-to-r from-[#FF8FB7] to-[#7AB8F5] text-white shadow-2xs"
-                      : "text-[#635660] hover:bg-[#FFF0F6] hover:text-[#2A3142] dark:text-[#B5A9BA] dark:hover:bg-[#29243A]"
-                  }`}
+                  className="flex flex-col items-center justify-center gap-1 rounded-2xl py-1 transition active:scale-95"
                 >
-                  <span className="text-sm leading-none">{item.emoji}</span>
-                  <span>{item.label}</span>
+                  <span
+                    className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                      isActive
+                        ? "bg-[#FCE7F3]/90 dark:bg-[#EC4899]/20"
+                        : "bg-transparent"
+                    }`}
+                  >
+                    <MobileNavIcon id={item.id} active={isActive} />
+                  </span>
+                  <span
+                    className={`text-[11px] leading-none transition-colors ${
+                      isActive
+                        ? "font-bold text-[#DB2777] dark:text-[#FF9EC2]"
+                        : "font-medium text-[#8A7D88] dark:text-[#8E869A]"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
                 </button>
               );
             })}
